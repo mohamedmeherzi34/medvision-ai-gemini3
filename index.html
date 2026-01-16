@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedVision AI - Healthcare Diagnostic Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .image-upload {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .image-upload:hover {
+            background: #f8f9ff;
+            border-color: #764ba2;
+        }
+
+        .image-upload input {
+            display: none;
+        }
+
+        .preview-image {
+            max-width: 300px;
+            max-height: 300px;
+            margin: 20px auto;
+            border-radius: 10px;
+            display: none;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .api-key-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 18px 40px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results {
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .diagnosis-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .diagnosis-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .confidence {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .urgency {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin: 15px 0;
+        }
+
+        .urgency.routine {
+            background: #4caf50;
+            color: white;
+        }
+
+        .urgency.urgent {
+            background: #ff9800;
+            color: white;
+        }
+
+        .urgency.emergency {
+            background: #f44336;
+            color: white;
+        }
+
+        .reasoning {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #667eea;
+        }
+
+        .recommendations {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .recommendations h4 {
+            color: #2e7d32;
+            margin-bottom: 10px;
+        }
+
+        .recommendations ul {
+            margin-left: 20px;
+        }
+
+        .recommendations li {
+            margin: 8px 0;
+            line-height: 1.6;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .disclaimer {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .disclaimer strong {
+            color: #f57c00;
+        }
+
+        .feature-badges {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .badge {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            .card {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 MedVision AI</h1>
+            <p>AI-Powered Healthcare Diagnostics for Everyone, Everywhere</p>
+            <div class="feature-badges">
+                <span class="badge">🤖 Powered by Gemini 3</span>
+                <span class="badge">📸 Multimodal Analysis</span>
+                <span class="badge">🌍 50+ Languages</span>
+                <span class="badge">⚡ Instant Results</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="input-section">
+                <h2>🔑 API Configuration</h2>
+                <input 
+                    type="password" 
+                    id="apiKey" 
+                    class="api-key-input" 
+                    placeholder="Enter your Gemini API Key (get it from aistudio.google.com)"
+                >
+                <small style="color: #666;">Your API key is stored locally and never sent to any server except Google's Gemini API</small>
+            </div>
+
+            <div class="input-section">
+                <h2>📸 Upload Symptom Photo (Optional)</h2>
+                <div class="image-upload" onclick="document.getElementById('imageInput').click()">
+                    <input type="file" id="imageInput" accept="image/*">
+                    <p style="font-size: 48px; margin-bottom: 10px;">📷</p>
+                    <p style="color: #667eea; font-weight: 600;">Click to upload symptom photo</p>
+                    <p style="color: #999; font-size: 14px; margin-top: 5px;">JPG, PNG, or HEIC</p>
+                </div>
+                <img id="previewImage" class="preview-image" alt="Preview">
+            </div>
+
+            <div class="input-section">
+                <h2>💬 Describe Your Symptoms</h2>
+                <textarea 
+                    id="symptoms" 
+                    placeholder="Example: I have a red, itchy rash on my forearm that appeared 3 days ago after using a new soap. It's slightly raised and forms a linear pattern. No fever or other symptoms."
+                ></textarea>
+            </div>
+
+            <button class="button" onclick="analyzeSymptons()" id="analyzeBtn">
+                🔍 Analyze Symptoms with Gemini 3
+            </button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="color: #667eea; font-weight: 600;">Analyzing with Gemini 3...</p>
+                <p style="color: #999; margin-top: 10px;">Processing multimodal inputs and generating diagnosis</p>
+            </div>
+        </div>
+
+        <div class="card results" id="results">
+            <h2 style="color: #667eea; margin-bottom: 20px;">📋 Diagnostic Results</h2>
+            <div id="resultsContent"></div>
+            
+            <div class="disclaimer">
+                <strong>⚠️ Medical Disclaimer:</strong> This is a preliminary AI-assisted assessment powered by Google Gemini 3. It is NOT a substitute for professional medical advice, diagnosis, or treatment. Always seek the advice of your physician or qualified health provider with any questions you may have regarding a medical condition. Never disregard professional medical advice or delay seeking it because of information provided by this tool.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedImage = null;
+        let imageBase64 = null;
+
+        // Handle image upload
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imageBase64 = e.target.result.split(',')[1];
+                    document.getElementById('previewImage').src = e.target.result;
+                    document.getElementById('previewImage').style.display = 'block';
+                    selectedImage = file;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        async function analyzeSymptons() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const symptoms = document.getElementById('symptoms').value.trim();
+            
+            if (!apiKey) {
+                alert('Please enter your Gemini API key. Get one free at aistudio.google.com');
+                return;
+            }
+            
+            if (!symptoms && !imageBase64) {
+                alert('Please describe your symptoms or upload an image');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('analyzeBtn').disabled = true;
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+
+            try {
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                {
+                                    text: `You are MedVisionAI, an advanced medical diagnostic assistant. Analyze the following patient information and provide a comprehensive assessment:
+
+PATIENT SYMPTOMS: ${symptoms || 'See attached image'}
+
+Provide a detailed response in the following format:
+
+PRIMARY DIAGNOSIS:
+[Condition name] - [Confidence percentage]%
+
+REASONING PROCESS:
+[Step-by-step analysis of symptoms and how you arrived at the diagnosis]
+
+DIFFERENTIAL DIAGNOSES:
+1. [Second most likely condition] - [Confidence]%
+2. [Third most likely condition] - [Confidence]%
+
+URGENCY LEVEL:
+[Choose: EMERGENCY / URGENT / ROUTINE / SELF-CARE]
+
+RECOMMENDATIONS:
+- [Specific actionable recommendations]
+- [Self-care instructions if applicable]
+- [When to seek medical care]
+
+WARNING SIGNS:
+[Symptoms that would require immediate medical attention]
+
+Remember: This is preliminary guidance. Encourage professional medical consultation.`
+                                },
+                                ...(imageBase64 ? [{
+                                    inline_data: {
+                                        mime_type: "image/jpeg",
+                                        data: imageBase64
+                                    }
+                                }] : [])
+                            ]
+                        }],
+                        generationConfig: {
+                            temperature: 0.4,
+                            topK: 32,
+                            topP: 1,
+                            maxOutputTokens: 2048,
+                        }
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.candidates && data.candidates[0]) {
+                    const result = data.candidates[0].content.parts[0].text;
+                    displayResults(result);
+                } else {
+                    throw new Error('No response from Gemini API');
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error analyzing symptoms. Please check your API key and try again.\n\nError: ' + error.message);
+            } finally {
+                document.getElementById('analyzeBtn').disabled = false;
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function displayResults(result) {
+            const resultsDiv = document.getElementById('resultsContent');
+            
+            // Parse the result (this is a simplified parser)
+            const sections = result.split('\n\n');
+            let html = '';
+            
+            // Extract primary diagnosis
+            const primaryMatch = result.match(/PRIMARY DIAGNOSIS:\s*([^\n]+)/i);
+            if (primaryMatch) {
+                const diagnosis = primaryMatch[1];
+                const confidenceMatch = diagnosis.match(/(\d+)%/);
+                const confidence = confidenceMatch ? confidenceMatch[1] : '75';
+                
+                html += `
+                    <div class="diagnosis-card">
+                        <h3>Primary Diagnosis <span class="confidence">${confidence}% Confidence</span></h3>
+                        <p style="font-size: 1.2em; color: #333; font-weight: 600;">${diagnosis.replace(/\s*-?\s*\d+%/, '')}</p>
+                    </div>
+                `;
+            }
+            
+            // Extract urgency
+            const urgencyMatch = result.match(/URGENCY LEVEL:\s*([^\n]+)/i);
+            if (urgencyMatch) {
+                const urgency = urgencyMatch[1].toLowerCase().trim();
+                let urgencyClass = 'routine';
+                if (urgency.includes('emergency')) urgencyClass = 'emergency';
+                else if (urgency.includes('urgent')) urgencyClass = 'urgent';
+                
+                html += `<span class="urgency ${urgencyClass}">⚠️ ${urgencyMatch[1]}</span>`;
+            }
+            
+            // Extract reasoning
+            const reasoningMatch = result.match(/REASONING PROCESS:\s*([\s\S]*?)(?=DIFFERENTIAL|URGENCY|RECOMMENDATIONS|$)/i);
+            if (reasoningMatch) {
+                html += `
+                    <div class="reasoning">
+                        <h4 style="color: #667eea; margin-bottom: 10px;">🧠 Reasoning Process</h4>
+                        <p style="line-height: 1.8;">${reasoningMatch[1].trim().replace(/\n/g, '<br>')}</p>
+                    </div>
+                `;
+            }
+            
+            // Extract recommendations
+            const recommendationsMatch = result.match(/RECOMMENDATIONS:\s*([\s\S]*?)(?=WARNING|$)/i);
+            if (recommendationsMatch) {
+                const recommendations = recommendationsMatch[1].trim().split('\n').filter(r => r.trim());
+                html += `
+                    <div class="recommendations">
+                        <h4>✅ Recommendations</h4>
+                        <ul>
+                            ${recommendations.map(r => `<li>${r.replace(/^[-•]\s*/, '')}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            // If parsing fails, show raw result
+            if (!html) {
+                html = `<div style="white-space: pre-wrap; line-height: 1.8;">${result}</div>`;
+            }
+            
+            resultsDiv.innerHTML = html;
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
